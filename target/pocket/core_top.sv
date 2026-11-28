@@ -443,6 +443,8 @@ module core_top (
   wire savestate_load_ok;
   wire savestate_load_err;
 
+  wire ss_save_t = 1'b0, ss_load_t = 1'b0;
+  wire ss_done_t, ss_err, ss_sup;
   // Save states (Pocket Sleep and Memories) are intentionally disabled in this
   // reduced build. This removes the bridge handshake and its clock-domain
   // synchronizers; the save-state data itself was stored in external SDRAM.
