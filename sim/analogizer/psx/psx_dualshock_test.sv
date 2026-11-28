@@ -45,7 +45,7 @@ module psx_dualshock_test;
         response[1] = 8'h41; // digital controller ID
         response[2] = 8'h5A;
         response[3] = 8'hA5;
-        response[4] = 8'h5A
+        response[4] = 8'h5A;
 
         wait (updated);
         #1;
