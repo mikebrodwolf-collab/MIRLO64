@@ -28,7 +28,7 @@ set_global_assignment -name OPTIMIZATION_MODE "HIGH PERFORMANCE EFFORT"
 # multiply (rtl/mips/fpu_d64.sv; docs/mips.md, "FPD64").
 set_global_assignment -name VERILOG_MACRO "CMDQ_AW=12"
 set_global_assignment -name VERILOG_MACRO "MIRLO_NO_JTAG_UART=1"
-set_global_assignment -name VERILOG_MACRO "MIRLO_FPD64=1"
+# MIRLO_FPD64 intentionally omitted: use the smaller float-backed double-precision path.
 set_global_assignment -name SAVE_DISK_SPACE OFF
 # The design uses about 97 % of the device's ALMs (projects/fits.json records
 # the fits that closed, with their ALMs), and whether it closes timing
