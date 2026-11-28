@@ -821,9 +821,7 @@ module core_top (
 
   wire [31:0] apf_bridge_data_offset;
   wire [31:0] apf_bridge_length;
-  // The state's size, in MiB, is what the runtime has written to APF_BRIDGE.TRANSFER_LENGTH (bits 23:20) -- a register that nothing
-  // else uses while a state is made; it settles long before the done toggle reaches here, as ss_err does. The Pocket reads that much.
-  assign savestate_size        = {8'd0, apf_bridge_length[23:20], 20'd0};
+  // savestate_size is zero because save states are disabled in this build.
   wire [15:0] apf_bridge_slot_id;
 
   reg [2:0] apf_bridge_request_counter = 0;
