@@ -210,25 +210,11 @@ always_ff @(posedge clk) begin
     end
 end
 
-// ---- the Pocket's save states (APF_BRIDGE.SAVESTATE): each request is a turn of a toggle in the bridge's clock, taken here
-// through three flip-flops; it stays asked (and wakes the monitor: PEND bit 5) until the runtime writes SAVESTATE_DONE, which
-// turns ss_done_t with the outcome in ss_err. SUPPORTED is 1 from reset, so the Pocket's first query of a Sleep's wake -- it may
-// come before the runtime has started the game -- finds it; the runtime clears it for what it cannot keep (a Game Boy cartridge
-// in the Transfer Pak, a program that is not a game)
-logic [2:0] ss_sv_s, ss_ld_s;
-logic       ss_save, ss_load;
-wire        ss_ask = ss_sv_s[2] != ss_sv_s[1] || ss_ld_s[2] != ss_ld_s[1];
-always_ff @(posedge clk) begin
-    ss_sv_s <= {ss_sv_s[1:0], ss_save_t};
-    ss_ld_s <= {ss_ld_s[1:0], ss_load_t};
-    if (rst) begin ss_save <= 1'b0; ss_load <= 1'b0; ss_sup <= 1'b1; ss_done_t <= 1'b0; ss_err <= 1'b0; end
-    else begin
-        if (wr && a == R_APF_BRIDGE_SAVESTATE) ss_sup <= r_wdata[0];
-        if (wr && a == R_APF_BRIDGE_SAVESTATE_DONE) begin ss_save <= 1'b0; ss_load <= 1'b0; ss_err <= r_wdata[0]; ss_done_t <= !ss_done_t; end
-        if (ss_sv_s[2] != ss_sv_s[1]) ss_save <= 1'b1;
-        if (ss_ld_s[2] != ss_ld_s[1]) ss_load <= 1'b1;
-    end
-end
+// Save states are disabled in this reduced build. Keep the bridge-facing
+// status outputs inactive so the Pocket does not offer Sleep or Memories.
+assign ss_done_t = 1'b0;
+assign ss_err    = 1'b0;
+assign ss_sup    = 1'b0;
 
 // ---- APF interact (slot 0: A, B, Z, Start, L, R at 5 bits each; slot 1:
 // C-up/down/left/right at 5 bits, stick [21:20], D-pad [23:22], Show FPS
@@ -376,8 +362,7 @@ always_ff @(posedge clk) begin
         if (uptime[18] != tick_d) mon_pend[2] <= 1'b1;                  // a tick every 4.2 ms
         if (mon_ai ? ai_chg : mon_dp) mon_pend[3] <= 1'b1;             // (the AI in hardware: bit 3 is DACRATE's change)
         if (si_ev) mon_pend[4] <= 1'b1;                                 // (the SI in hardware: the PIF has commands to run)
-        if (ss_ask) mon_pend[5] <= 1'b1;                                // the Pocket asks for a save state, or for its load
-        if (wr && a == R_MONITOR_MASK) mon_mask <= r_wdata[5:0];
+                if (wr && a == R_MONITOR_MASK) mon_mask <= r_wdata[5:0];
         if (wr && a == R_MONITOR_CTL) begin mon_own <= r_wdata[0]; mon_rcp <= r_wdata[1]; mon_mi <= MI_PRESENT && r_wdata[2]; mon_vi <= VI_PRESENT && r_wdata[3]; mon_ai <= AI_PRESENT && r_wdata[4]; end
         if (wr && a == R_MONITOR_VITHR) vi_thr <= r_wdata[16:0];
         if (wr && a == R_MONITOR_PI2) d2_flash <= PI2_PRESENT && r_wdata[0];
@@ -498,7 +483,7 @@ always_comb begin
     R_APF_BRIDGE_CURRENT_ADDRESS[5:2]:     rb[1] = br_current_address;
     R_APF_BRIDGE_COMMAND_RESULT_CODE[5:2]: rb[1] = {29'd0, br_command_result_code};
     R_APF_BRIDGE_HOST_STATE[5:2]:          rb[1] = {30'd0, br_host_loaded, br_host_reset_n};
-    R_APF_BRIDGE_SAVESTATE[5:2]:           rb[1] = {29'd0, ss_load, ss_save, ss_sup};
+    R_APF_BRIDGE_SAVESTATE[5:2]:           rb[1] = 32'd0;
     default: ;
     endcase
     rb[2] = pad_q;                                              // APF_INPUT: KEY1..4, JOY1..4, TRIG1..4 (words 12..15 are never written: 0)
