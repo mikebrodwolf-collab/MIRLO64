@@ -1,0 +1,33 @@
+name: PlayStation DualShock Simulation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - psx-dualshock-experiment
+    paths:
+      - 'rtl/analogizer/an_psx_dualshock.sv'
+      - 'sim/analogizer/psx/**'
+      - '.github/workflows/psx-simulation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  psx-dualshock:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Verilator
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q verilator
+      - name: Simulate digital DualShock polling
+        run: |
+          mkdir -p "$RUNNER_TEMP/psx"
+          verilator --binary --timing -Wno-fatal --top-module psx_dualshock_test \
+            --Mdir "$RUNNER_TEMP/psx" \
+            rtl/analogizer/an_psx_dualshock.sv \
+            sim/analogizer/psx/psx_dualshock_test.sv
+          "$RUNNER_TEMP/psx/Vpsx_dualshock_test" | tee "$RUNNER_TEMP/psx/test.log"
+          grep -q "psx_dualshock_test: PASS" "$RUNNER_TEMP/psx/test.log"
