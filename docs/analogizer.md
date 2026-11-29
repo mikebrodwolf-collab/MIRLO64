@@ -135,7 +135,7 @@ How to connect an N64 SNAC board to the Analogizer, and the wiring it needs, is 
 <https://analogizer-fpga.com/pages/nintendo-64-snac>.
 
 
-**PlayStation DualShock (P1)** is the additional value 16 in the "Analogizer controllers" menu. It selects one PlayStation controller on player 1 instead of the N64 Joybus. The DualShock's buttons and both stick axes are sampled into player 1's input words. The N64 has no L3/R3 buttons, so those stick clicks are mapped to C-down and C-up. Press the controller's ANALOG button to enable its two analog sticks; digital mode leaves the sticks centred.
+**PlayStation DualShock (P1)** is the additional value 16 in the "Analogizer controllers" menu. It selects one PlayStation controller on player 1 instead of the N64 Joybus. This lean implementation polls and maps the digital button set only: D-pad, face buttons, L1/R1, L2/R2, Start and Select. Stick axes are intentionally not exposed. The N64 has no L3/R3 buttons, so those stick clicks are mapped to C-down and C-up.
 
 This mode uses the Analogizer R.1 adapter's **physical Config B** position. Connect the controller to the USB 3 SNAC connector using a PSX-compatible cable and set the adapter's A/B switch to B:
 
