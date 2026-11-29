@@ -22,6 +22,9 @@ module psx_dualshock_test;
     integer ack_phase = 0;
     integer ack_delay = 0;
     integer ack_low_cycles = 0;
+    integer tx_byte_index = 0;
+    integer tx_bit_index = 0;
+    logic [7:0] expected_tx [0:4];
 
     an_psx_dualshock #(.MASTER_CLK_FREQ(1_000_000)) dut (
         .clk, .enable, .psx_dat, .psx_ack,
@@ -57,6 +60,8 @@ module psx_dualshock_test;
     // The controller presents each response bit while CLK is low; the
     // receiver samples it on the following rising edge. Data is LSB first.
     always @(negedge psx_att1) begin
+        tx_byte_index = 0;
+        tx_bit_index = 0;
         byte_index = 0;
         bit_index = 0;
         bytes_completed = 0;
@@ -74,7 +79,31 @@ module psx_dualshock_test;
         end
     end
 
+    // Verify the host's transmitted command on every rising edge. This
+    // catches CMD changing on the sampling edge instead of the preceding
+    // falling edge, which a response-only test could otherwise miss.
+    always @(posedge psx_clk) begin
+        if (!psx_att1) begin
+            #1;
+            if (psx_cmd !== expected_tx[tx_byte_index][tx_bit_index]) begin
+                $display("FAIL: TX byte %0d bit %0d expected %b got %b",
+                         tx_byte_index, tx_bit_index,
+                         expected_tx[tx_byte_index][tx_bit_index], psx_cmd);
+                errors = errors + 1;
+            end
+            if (tx_bit_index == 7) begin
+                tx_bit_index = 0;
+                if (tx_byte_index < 4) tx_byte_index = tx_byte_index + 1;
+            end else tx_bit_index = tx_bit_index + 1;
+        end
+    end
+
     initial begin
+        expected_tx[0] = 8'h01;
+        expected_tx[1] = 8'h42;
+        expected_tx[2] = 8'h00;
+        expected_tx[3] = 8'h00;
+        expected_tx[4] = 8'h00;
         response[0] = 8'hFF;
         response[1] = 8'h41; // digital controller ID
         response[2] = 8'h5A;
