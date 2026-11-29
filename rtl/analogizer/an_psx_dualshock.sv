@@ -1,6 +1,6 @@
 // Clean-room PlayStation DualShock serial poller for Analogizer R.1, Config B.
 // Standard poll: host 01 42 00 00 00 00 00 00 00 (LSB first).
-// SCLK idles high; CMD changes while high and DAT is sampled on rising edges.
+// SCLK idles high; CMD is set on falling edges and DAT is sampled on rising edges.
 `default_nettype none
 module an_psx_dualshock #(
     parameter integer MASTER_CLK_FREQ = 74_250_000
@@ -11,7 +11,8 @@ module an_psx_dualshock #(
     output logic [15:0] buttons = 16'd0,
     output logic updated = 1'b0
 );
-    localparam integer HALF_PERIOD = MASTER_CLK_FREQ / 250_000;
+    // 250 kHz full bit period: 2 us low + 2 us high.
+    localparam integer HALF_PERIOD = MASTER_CLK_FREQ / 500_000;
     localparam integer START_DELAY = MASTER_CLK_FREQ / 100_000;
     localparam integer BYTE_GAP = MASTER_CLK_FREQ / 200_000;
     localparam integer ACK_TIMEOUT = MASTER_CLK_FREQ / 10_000;
@@ -60,7 +61,7 @@ module an_psx_dualshock #(
                     psx_clk<=1; psx_cmd<=tx_byte[0]; timer<=HALF_PERIOD-1; state<=ST_LOW;
                 end else timer<=timer-1'b1;
                 ST_LOW: if(timer==0) begin
-                    psx_clk<=0; timer<=HALF_PERIOD-1; state<=ST_HIGH;
+                    psx_clk<=0; psx_cmd<=tx_byte[bit_index]; timer<=HALF_PERIOD-1; state<=ST_HIGH;
                 end else timer<=timer-1'b1;
                 ST_HIGH: if(timer==0) begin
                     psx_clk<=1; rx_shift[bit_index]<=psx_dat;
@@ -90,7 +91,7 @@ module an_psx_dualshock #(
                             byte_index<=byte_index+1'b1; timer<=ACK_TIMEOUT-1; state<=ST_ACK_LOW;
                         end
                     end else begin
-                        bit_index<=bit_index+1'b1; psx_cmd<=tx_byte[bit_index+1'b1];
+                        bit_index<=bit_index+1'b1;
                         timer<=HALF_PERIOD-1; state<=ST_LOW;
                     end
                 end else timer<=timer-1'b1;
@@ -116,7 +117,7 @@ module an_psx_dualshock #(
                 end
                 ST_GAP: if(timer==0) begin
                     tx_byte<=next_command_byte; bit_index<=0; rx_shift<=0;
-                    psx_cmd<=next_command_byte[0]; timer<=HALF_PERIOD-1; state<=ST_LOW;
+                    timer<=HALF_PERIOD-1; state<=ST_LOW;
                 end else timer<=timer-1'b1;
                 default: state<=ST_IDLE;
             endcase
