@@ -98,7 +98,7 @@ module an_psx_dualshock #(
                 // the next byte; a missing ACK aborts the poll cleanly.
                 ST_ACK_LOW: begin
                     if(!psx_ack) begin
-                        timer<=BYTE_GAP-1;
+                        timer<=ACK_TIMEOUT-1;
                         state<=ST_ACK_HIGH;
                     end else if(timer==0) begin
                         psx_att1<=1; psx_cmd<=1; buttons<=0;
@@ -106,7 +106,13 @@ module an_psx_dualshock #(
                     end else timer<=timer-1'b1;
                 end
                 ST_ACK_HIGH: begin
-                    if(psx_ack) state<=ST_GAP;
+                    if(psx_ack) begin
+                        timer<=BYTE_GAP-1;
+                        state<=ST_GAP;
+                    end else if(timer==0) begin
+                        psx_att1<=1; psx_cmd<=1; buttons<=0;
+                        updated<=1; state<=ST_IDLE;
+                    end else timer<=timer-1'b1;
                 end
                 ST_GAP: if(timer==0) begin
                     tx_byte<=next_command_byte; bit_index<=0; rx_shift<=0;
