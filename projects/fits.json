@@ -1,9 +1,12 @@
 {
-  "quartus": "23.1std.1 / 25.1std-compatible",
+  "quartus": "23.1std.1",
   "sources": "45d0130d6c6f4d8dccb795642d0ebc123589a50b828935ec99c07bbec0ae0ce1",
   "fits": [
     {
-      "seed": 41
+      "seed": 6,
+      "worst_slack_ns": 0.061,
+      "alms": 17872,
+      "date": "2026-11-29"
     }
   ]
 }
