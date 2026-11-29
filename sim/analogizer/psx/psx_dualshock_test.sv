@@ -32,9 +32,9 @@ module psx_dualshock_test;
             ack_sent_count = bytes_completed;
             fork
                 begin
-                    repeat (3) @(posedge clk);
+                    repeat (12) @(posedge clk); // nominal 12 us ACK response delay
                     psx_ack = 0;
-                    repeat (3) @(posedge clk);
+                    repeat (2) @(posedge clk); // nominal 2 us active-low pulse
                     psx_ack = 1;
                 end
             join_none
