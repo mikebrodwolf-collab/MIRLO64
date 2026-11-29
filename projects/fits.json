@@ -3,9 +3,9 @@
   "sources": "45d0130d6c6f4d8dccb795642d0ebc123589a50b828935ec99c07bbec0ae0ce1",
   "fits": [
     {
-      "seed": 6,
-      "worst_slack_ns": 0.061,
-      "alms": 17872,
+      "seed": 5,
+      "worst_slack_ns": 0.113,
+      "alms": 18079,
       "date": "2026-11-29"
     }
   ]
