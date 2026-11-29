@@ -16,6 +16,8 @@ module psx_dualshock_test;
     logic [7:0] response [0:4];
     integer byte_index = 0;
     integer bit_index = 0;
+    integer bytes_completed = 0;
+    integer ack_sent_count = 0;
     integer errors = 0;
 
     an_psx_dualshock #(.MASTER_CLK_FREQ(1_000_000)) dut (
@@ -26,7 +28,8 @@ module psx_dualshock_test;
     // Model the controller's active-low ACK pulse after each of the
     // first four transmitted bytes. The final byte has no ACK.
     always @(posedge psx_clk) begin
-        if (!psx_att1 && bit_index == 0 && byte_index > 0 && byte_index < 4) begin
+        if (!psx_att1 && bytes_completed > ack_sent_count && bytes_completed <= 4) begin
+            ack_sent_count = bytes_completed;
             fork
                 begin
                     repeat (3) @(posedge clk);
@@ -43,12 +46,15 @@ module psx_dualshock_test;
     always @(negedge psx_att1) begin
         byte_index = 0;
         bit_index = 0;
+        bytes_completed = 0;
+        ack_sent_count = 0;
     end
 
     always @(negedge psx_clk) begin
         if (!psx_att1) begin
             psx_dat = response[byte_index][bit_index];
             if (bit_index == 7) begin
+                bytes_completed = bytes_completed + 1;
                 bit_index = 0;
                 if (byte_index < 4) byte_index = byte_index + 1;
             end else bit_index = bit_index + 1;
