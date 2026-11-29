@@ -3,7 +3,7 @@
 
 module psx_dualshock_test;
     logic clk = 0;
-    always #5 clk = ~clk;
+    always #500 clk = ~clk; // 1 MHz test clock matches MASTER_CLK_FREQ
 
     logic enable = 1;
     logic psx_dat = 1;
@@ -19,6 +19,9 @@ module psx_dualshock_test;
     integer bytes_completed = 0;
     integer ack_sent_count = 0;
     integer errors = 0;
+    integer ack_phase = 0;
+    integer ack_delay = 0;
+    integer ack_low_cycles = 0;
 
     an_psx_dualshock #(.MASTER_CLK_FREQ(1_000_000)) dut (
         .clk, .enable, .psx_dat, .psx_ack,
@@ -27,17 +30,27 @@ module psx_dualshock_test;
 
     // Model the controller's active-low ACK pulse after each of the
     // first four transmitted bytes. The final byte has no ACK.
-    always @(posedge psx_clk) begin
-        if (!psx_att1 && bytes_completed > ack_sent_count && bytes_completed <= 4) begin
+    // A clocked model avoids detached fork processes and uses the DUT's
+    // 1 MHz timebase: 12 cycles = 12 us, 2 cycles = 2 us.
+    always @(posedge clk) begin
+        if (!psx_att1 && ack_phase == 0 &&
+            bytes_completed > ack_sent_count && bytes_completed <= 4) begin
             ack_sent_count = bytes_completed;
-            fork
-                begin
-                    repeat (12) @(posedge clk); // nominal 12 us ACK response delay
-                    psx_ack = 0;
-                    repeat (2) @(posedge clk); // nominal 2 us active-low pulse
-                    psx_ack = 1;
-                end
-            join_none
+            ack_delay = 12;
+            ack_phase = 1;
+        end else if (ack_phase == 1) begin
+            if (ack_delay > 1) ack_delay = ack_delay - 1;
+            else begin
+                psx_ack = 0;
+                ack_low_cycles = 2;
+                ack_phase = 2;
+            end
+        end else if (ack_phase == 2) begin
+            if (ack_low_cycles > 1) ack_low_cycles = ack_low_cycles - 1;
+            else begin
+                psx_ack = 1;
+                ack_phase = 0;
+            end
         end
     end
 
@@ -93,7 +106,7 @@ module psx_dualshock_test;
     end
 
     initial begin
-        #2_000_000;
+        #20_000_000;
         $display("FAIL: timed out waiting for a complete PSX poll");
         $finish;
     end
