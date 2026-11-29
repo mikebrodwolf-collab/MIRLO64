@@ -241,8 +241,17 @@ void n64rt_pak_init(void)
     memset(s_slotv, 0, sizeof s_slotv);
     s_ch = 0;
     s_slot.hw = gb_cart_id_read() == GBC_ID;
-    if (s_slot.hw) gb_cart_ctrl_write(0);
-    if (s_slot.hw) slot_owner();
+    if (s_slot.hw) {
+        gb_cart_ctrl_write(0);
+        slot_owner();
+    } else {
+        /* This build has no GB_CART interface to arbitrate the slot. The
+         * Analogizer is therefore the owner; without this flag the FPGA
+         * never enables the SNAC/PlayStation pins on Pocket builds that
+         * read GB_CART.ID as zero. Preserve the other INTERACT2 settings. */
+        u32 w = apf_interact_interact2_read();
+        apf_interact_interact2_write(w | AN_OWN);
+    }
     for (int ch = 0; ch < NPAK; ch++) {
         s_ch = ch;
         int k = n64rt_pak_kind(ch);
