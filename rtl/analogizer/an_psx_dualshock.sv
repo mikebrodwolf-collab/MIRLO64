@@ -14,13 +14,14 @@ module an_psx_dualshock #(
     localparam integer HALF_PERIOD = MASTER_CLK_FREQ / 250_000;
     localparam integer START_DELAY = MASTER_CLK_FREQ / 100_000;
     localparam integer BYTE_GAP = MASTER_CLK_FREQ / 200_000;
+    localparam integer ACK_TIMEOUT = MASTER_CLK_FREQ / 10_000;
     localparam integer POLL_PERIOD = MASTER_CLK_FREQ / 60;
     // Keep the counters only as wide as their actual maximum values. The
     // serial timer never exceeds START_DELAY-1; the poll timer counts to
     // POLL_PERIOD-1. Wide 32-bit decrementers needlessly consume FPGA logic.
-    localparam integer TIMER_WIDTH = $clog2(START_DELAY + 1);
+    localparam integer TIMER_WIDTH = $clog2(ACK_TIMEOUT + 1);
     localparam integer POLL_TIMER_WIDTH = $clog2(POLL_PERIOD);
-    localparam [2:0] ST_IDLE=0, ST_START=1, ST_LOW=2, ST_HIGH=3, ST_GAP=4;
+    localparam [2:0] ST_IDLE=0, ST_START=1, ST_LOW=2, ST_HIGH=3, ST_GAP=4, ST_ACK_LOW=5, ST_ACK_HIGH=6;
     logic [2:0] state=ST_IDLE;
     logic [TIMER_WIDTH-1:0] timer=0;
     logic [POLL_TIMER_WIDTH-1:0] poll_timer=0;
@@ -86,13 +87,27 @@ module an_psx_dualshock #(
                             if(!rx_valid) buttons<=0;
                             psx_att1<=1; psx_cmd<=1; updated<=1; state<=ST_IDLE;
                         end else begin
-                            byte_index<=byte_index+1'b1; timer<=BYTE_GAP-1; state<=ST_GAP;
+                            byte_index<=byte_index+1'b1; timer<=ACK_TIMEOUT-1; state<=ST_ACK_LOW;
                         end
                     end else begin
                         bit_index<=bit_index+1'b1; psx_cmd<=tx_byte[bit_index+1'b1];
                         timer<=HALF_PERIOD-1; state<=ST_LOW;
                     end
                 end else timer<=timer-1'b1;
+                // ACK is active-low. Require assertion and release before
+                // the next byte; a missing ACK aborts the poll cleanly.
+                ST_ACK_LOW: begin
+                    if(!psx_ack) begin
+                        timer<=BYTE_GAP-1;
+                        state<=ST_ACK_HIGH;
+                    end else if(timer==0) begin
+                        psx_att1<=1; psx_cmd<=1; buttons<=0;
+                        updated<=1; state<=ST_IDLE;
+                    end else timer<=timer-1'b1;
+                end
+                ST_ACK_HIGH: begin
+                    if(psx_ack) state<=ST_GAP;
+                end
                 ST_GAP: if(timer==0) begin
                     tx_byte<=next_command_byte; bit_index<=0; rx_shift<=0;
                     psx_cmd<=next_command_byte[0]; timer<=HALF_PERIOD-1; state<=ST_LOW;
@@ -101,7 +116,4 @@ module an_psx_dualshock #(
             endcase
         end
     end
-    // ACK is sampled only as a physical input in this first revision. A fixed
-    // inter-byte gap is used; ACK pulse timing will be verified on hardware.
-    wire unused_ack=psx_ack;
 endmodule
