@@ -23,6 +23,21 @@ module psx_dualshock_test;
         .psx_clk, .psx_cmd, .psx_att1, .psx_att2, .buttons, .updated
     );
 
+    // Model the controller's active-low ACK pulse after each of the
+    // first four transmitted bytes. The final byte has no ACK.
+    always @(posedge psx_clk) begin
+        if (!psx_att1 && bit_index == 0 && byte_index > 0 && byte_index < 4) begin
+            fork
+                begin
+                    repeat (3) @(posedge clk);
+                    psx_ack = 0;
+                    repeat (3) @(posedge clk);
+                    psx_ack = 1;
+                end
+            join_none
+        end
+    end
+
     // The controller presents each response bit while CLK is low; the
     // receiver samples it on the following rising edge. Data is LSB first.
     always @(negedge psx_att1) begin
